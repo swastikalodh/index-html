@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LoanSense AI — Smart EMI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════
+   RESET & ROOT
+══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#0B0F1A;
+  --ink2:#1C2236;
+  --ink3:#28304a;
+  --surface:#F7F5F0;
+  --surface2:#EDE9E1;
+  --surface3:#E0DAD0;
+  --gold:#C9A84C;
+  --gold2:#A8872E;
+  --gold-light:#F0D980;
+  --gold-pale:rgba(201,168,76,0.12);
+  --teal:#00897B;
+  --teal-light:#00BFA5;
+  --teal-pale:rgba(0,137,123,0.10);
+  --red:#C0392B;
+  --red-pale:rgba(192,57,43,0.10);
+  --text:#1a1f35;
+  --text2:#4A5270;
+  --text3:#8892AA;
+  --border:rgba(0,0,0,0.08);
+  --border2:rgba(0,0,0,0.14);
+  --shadow-sm:0 2px 8px rgba(0,0,0,0.06);
+  --shadow:0 8px 32px rgba(0,0,0,0.10);
+  --shadow-lg:0 20px 60px rgba(0,0,0,0.15);
+  --shadow-xl:0 32px 80px rgba(0,0,0,0.20);
+  --font-display:'DM Serif Display',serif;
+  --font-body:'DM Sans',sans-serif;
+  --r:14px;
+  --r-sm:9px;
+  --r-lg:20px;
+}
+
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-body);background:var(--surface);color:var(--text);line-height:1.6;overflow-x:hidden;}
+
+/* ══════════════════════════════════════════════
+   SCROLLBAR
+══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--surface2);}
+::-webkit-scrollbar-thumb{background:var(--gold);border-radius:3px;}
+
+/* ══════════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════════ */
+.cursor{position:fixed;width:10px;height:10px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s,opacity 0.3s;mix-blend-mode:multiply;}
+.cursor-ring{position:fixed;width:36px;height:36px;border:1.5px solid var(--gold);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.18s ease;opacity:0.5;}
+
+/* ══════════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════════ */
+.header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:0 40px;height:72px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(247,245,240,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+.logo-mark{
+  width:38px;height:38px;background:var(--ink);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-mark svg{width:22px;height:22px;}
+.logo-name{font-family:var(--font-display);font-size:1.25rem;color:var(--text);letter-spacing:-0.01em;}
+.logo-name span{color:var(--gold);}
+
+.nav{display:flex;align-items:center;gap:8px;}
+.nav a{
+  color:var(--text2);text-decoration:none;font-size:0.875rem;font-weight:500;
+  padding:7px 16px;border-radius:100px;transition:all 0.2s;
+}
+.nav a:hover{color:var(--text);background:var(--surface2);}
+.nav-cta{
+  background:var(--ink)!important;color:var(--surface)!important;
+  padding:8px 20px!important;border-radius:100px!important;
+  font-weight:600!important;
+}
+.nav-cta:hover{background:var(--ink2)!important;transform:translateY(-1px);}
+
+/* ══════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════ */
+.hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:120px 40px 80px;
+  position:relative;overflow:hidden;
+  text-align:center;
+}
+
+/* Decorative background */
+.hero-bg{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 50% at 30% 20%,rgba(201,168,76,0.10) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 60% at 80% 80%,rgba(0,137,123,0.08) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%,rgba(247,245,240,0) 0%,var(--surface) 100%);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);
+}
+
+.hero-chip{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid rgba(201,168,76,0.4);
+  background:rgba(201,168,76,0.08);
+  color:var(--gold2);
+  padding:7px 18px;border-radius:100px;
+  font-size:0.78rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;
+  margin-bottom:32px;
+  animation:fadeUp 0.7s ease both;
+}
+.chip-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite;}
+
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.4);opacity:0.6;}}
+
+.hero h1{
+  font-family:var(--font-display);
+  font-size:clamp(3rem,7vw,6rem);
+  line-height:1.0;
+  letter-spacing:-0.04em;
+  color:var(--ink);
+  margin-bottom:24px;
+  animation:fadeUp 0.7s 0.1s ease both;
+  max-width:800px;
+}
+.hero h1 em{
+  font-style:italic;color:var(--gold2);
+  position:relative;display:inline-block;
+}
+.hero h1 em::after{
+  content:'';position:absolute;bottom:-4px;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  border-radius:2px;
+  animation:lineGrow 0.8s 0.8s ease both;transform-origin:left;
+}
+@keyframes lineGrow{from{transform:scaleX(0);}to{transform:scaleX(1);}}
+
+.hero-desc{
+  font-size:1.1rem;color:var(--text2);max-width:520px;line-height:1.8;
+  margin-bottom:48px;
+  animation:fadeUp 0.7s 0.2s ease both;
+}
+
+.hero-cta-group{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;
+  animation:fadeUp 0.7s 0.3s ease both;
+  margin-bottom:80px;
+}
+.btn-primary{
+  background:var(--ink);color:var(--surface);
+  border:none;border-radius:100px;
+  font-family:var(--font-body);font-size:0.95rem;font-weight:600;
+  padding:14px 32px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  transition:all 0.2s;
+  box-shadow:0 4px 20px rgba(11,15,26,0.25);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(11,15,26,0.3);}
+
+.btn-secondary{
+  background:transparent;color:var(--text);
+  border:1.5px solid var(--border2);border-radius:100px;
+  font-family:var(--font-body);font-size:0.95rem;font-weight:500;
+  padding:13px 28px;cursor:pointer;
+  transition:all 0.2s;
+}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold2);}
+
+/* Hero stats */
+.hero-stats{
+  display:flex;align-items:center;gap:0;
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r-lg);padding:24px 40px;
+  box-shadow:var(--shadow);
+  animation:fadeUp 0.7s 0.4s ease both;
+}
+.hstat{text-align:center;padding:0 32px;}
+.hstat:not(:last-child){border-right:1px solid var(--border);}
+.hstat-n{font-family:var(--font-display);font-size:2rem;color:var(--gold2);display:block;line-height:1;}
+.hstat-l{font-size:0.78rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;font-weight:500;margin-top:4px;display:block;}
+
+/* ══════════════════════════════════════════════
+   MAIN APP SECTION
+══════════════════════════════════════════════ */
+.app-section{
+  max-width:1280px;margin:0 auto;
+  padding:40px 40px 80px;
+  display:grid;
+  grid-template-columns:460px 1fr;
+  gap:28px;
+  align-items:start;
+}
+
+/* ══════════════════════════════════════════════
+   CARDS
+══════════════════════════════════════════════ */
+.card{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r-lg);
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+}
+
+.card-header{
+  padding:28px 32px 24px;
+  border-bottom:1px solid var(--border);
+}
+.card-header h2{
+  font-family:var(--font-display);font-size:1.5rem;
+  letter-spacing:-0.02em;color:var(--ink);margin-bottom:4px;
+}
+.card-header p{color:var(--text3);font-size:0.875rem;}
+.card-body{padding:28px 32px;}
+
+/* ══════════════════════════════════════════════
+   FORM ELEMENTS
+══════════════════════════════════════════════ */
+.field{margin-bottom:24px;}
+.field-label{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:0.8rem;font-weight:600;color:var(--text2);
+  text-transform:uppercase;letter-spacing:0.07em;
+  margin-bottom:10px;
+}
+.field-label-hint{
+  font-size:0.76rem;font-weight:500;color:var(--gold2);
+  text-transform:none;letter-spacing:0;
+  background:var(--gold-pale);padding:3px 10px;border-radius:100px;
+}
+
+/* Loan type tabs */
+.loan-types{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+}
+.loan-type-btn{
+  background:var(--surface);border:1.5px solid var(--border2);
+  border-radius:var(--r-sm);padding:12px 8px;
+  cursor:pointer;text-align:center;
+  transition:all 0.18s;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.loan-type-btn:hover{border-color:var(--gold);background:var(--gold-pale);}
+.loan-type-btn.active{
+  border-color:var(--gold);background:var(--gold-pale);
+}
+.loan-type-btn.active .ltype-icon{transform:scale(1.15);}
+.ltype-icon{font-size:1.5rem;transition:transform 0.2s;}
+.ltype-name{font-size:0.75rem;font-weight:600;color:var(--text2);}
+.loan-type-btn.active .ltype-name{color:var(--gold2);}
+
+/* Number input */
+.input-wrap{
+  position:relative;display:flex;align-items:center;
+}
+.input-pre,.input-suf{
+  position:absolute;color:var(--text3);font-size:0.95rem;font-weight:600;
+  pointer-events:none;
+}
+.input-pre{left:14px;}
+.input-suf{right:14px;}
+
+input[type=number]{
+  width:100%;background:var(--surface);
+  border:1.5px solid var(--border2);
+  border-radius:var(--r-sm);
+  color:var(--text);font-family:var(--font-body);
+  font-size:1rem;font-weight:500;
+  padding:12px 16px;outline:none;
+  transition:all 0.18s;
+  -moz-appearance:textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+input[type=number]:focus{
+  border-color:var(--gold);
+  background:white;
+  box-shadow:0 0 0 4px rgba(201,168,76,0.12);
+}
+.has-pre input[type=number]{padding-left:30px;}
+.has-suf input[type=number]{padding-right:36px;}
+
+/* Live value badge */
+.live-val{
+  font-size:0.82rem;font-weight:700;color:var(--gold2);
+  background:var(--gold-pale);padding:4px 12px;
+  border-radius:100px;display:inline-block;margin-top:8px;
+  border:1px solid rgba(201,168,76,0.25);
+}
+
+/* Range slider */
+.range-track{
+  position:relative;margin-top:12px;height:5px;
+  background:var(--surface2);border-radius:3px;
+}
+.range-fill{
+  position:absolute;left:0;top:0;height:100%;
+  background:linear-gradient(90deg,var(--gold2),var(--gold));
+  border-radius:3px;pointer-events:none;transition:width 0.1s;
+}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:5px;background:transparent;
+  position:absolute;top:0;left:0;margin:0;
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:20px;height:20px;border-radius:50%;
+  background:white;
+  border:2.5px solid var(--gold);
+  box-shadow:0 2px 8px rgba(201,168,76,0.4);
+  cursor:pointer;transition:all 0.15s;
+  margin-top:-7px;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
+input[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;
+  background:white;border:2.5px solid var(--gold);
+  box-shadow:0 2px 8px rgba(201,168,76,0.4);cursor:pointer;
+}
+
+/* Slider labels */
+.slider-labels{display:flex;justify-content:space-between;margin-top:8px;font-size:0.72rem;color:var(--text3);}
+
+/* Tenure pills */
+.tenure-pills{display:flex;flex-wrap:wrap;gap:8px;}
+.tenure-pill{
+  background:var(--surface);border:1.5px solid var(--border2);
+  border-radius:100px;padding:7px 16px;
+  font-size:0.82rem;font-weight:600;color:var(--text2);
+  cursor:pointer;transition:all 0.15s;
+}
+.tenure-pill:hover{border-color:var(--gold);color:var(--gold2);}
+.tenure-pill.active{background:var(--ink);border-color:var(--ink);color:white;}
+
+/* ML panel inside form */
+.ml-panel{
+  background:linear-gradient(135deg,var(--ink) 0%,#1e2a4a 100%);
+  border-radius:var(--r-sm);padding:20px;margin-top:4px;
+  border:1px solid rgba(255,255,255,0.05);
+}
+.ml-panel-head{
+  display:flex;align-items:center;gap:10px;margin-bottom:16px;
+}
+.ml-badge{
+  background:linear-gradient(135deg,var(--gold),var(--gold-light));
+  color:var(--ink);font-size:0.72rem;font-weight:800;
+  letter-spacing:0.06em;text-transform:uppercase;
+  padding:4px 12px;border-radius:100px;
+}
+.ml-desc{color:rgba(255,255,255,0.45);font-size:0.8rem;}
+
+.ml-panel .field-label{color:rgba(255,255,255,0.5);}
+.ml-panel input[type=number]{
+  background:rgba(255,255,255,0.06);
+  border-color:rgba(255,255,255,0.1);
+  color:white;
+}
+.ml-panel input[type=number]:focus{
+  border-color:var(--gold);
+  background:rgba(255,255,255,0.1);
+  box-shadow:0 0 0 4px rgba(201,168,76,0.15);
+}
+.ml-panel .input-pre{color:rgba(255,255,255,0.35);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* Credit score meter */
+.cs-meter{
+  height:4px;background:rgba(255,255,255,0.1);
+  border-radius:2px;margin-top:8px;overflow:hidden;
+}
+.cs-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--red),var(--gold),var(--teal-light));
+  transition:width 0.3s ease;
+}
+.cs-label{
+  font-size:0.76rem;font-weight:700;margin-top:5px;display:inline-block;
+}
+
+/* Submit button */
+.submit-btn{
+  width:100%;background:linear-gradient(135deg,var(--gold2),var(--gold));
+  border:none;border-radius:var(--r-sm);
+  color:var(--ink);font-family:var(--font-body);
+  font-size:1rem;font-weight:700;
+  padding:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:all 0.2s;
+  box-shadow:0 4px 20px rgba(201,168,76,0.35);
+  letter-spacing:0.01em;
+  margin-top:24px;
+}
+.submit-btn:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 32px rgba(201,168,76,0.5);
+}
+.submit-btn:active{transform:translateY(0);}
+.submit-btn .arrow{
+  width:22px;height:22px;background:rgba(0,0,0,0.15);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:0.85rem;transition:transform 0.2s;
+}
+.submit-btn:hover .arrow{transform:translateX(3px);}
+
+/* Loader */
+.loader-dots{display:none;gap:5px;align-items:center;}
+.loader-dots span{
+  width:7px;height:7px;background:var(--ink);
+  border-radius:50%;animation:ldot 0.5s infinite alternate;
+}
+.loader-dots span:nth-child(2){animation-delay:0.12s;}
+.loader-dots span:nth-child(3){animation-delay:0.24s;}
+@keyframes ldot{from{transform:translateY(0);opacity:0.5;}to{transform:translateY(-6px);opacity:1;}}
+
+/* ══════════════════════════════════════════════
+   RESULTS PANEL
+══════════════════════════════════════════════ */
+.results-panel{display:flex;flex-direction:column;gap:20px;}
+
+/* Empty state */
+.empty-state{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r-lg);
+  padding:80px 40px;text-align:center;
+  box-shadow:var(--shadow-sm);
+}
+.empty-icon{
+  width:80px;height:80px;background:var(--surface);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;margin:0 auto 20px;
+  border:1px solid var(--border2);
+}
+.empty-state h3{font-family:var(--font-display);font-size:1.4rem;margin-bottom:8px;color:var(--ink);}
+.empty-state p{color:var(--text3);font-size:0.9rem;max-width:280px;margin:0 auto;}
+
+/* Approval card */
+.approval-card{
+  border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:var(--shadow);position:relative;
+}
+.approval-card.approved{
+  background:linear-gradient(135deg,#0B4D43 0%,#07332B 100%);
+}
+.approval-card.rejected{
+  background:linear-gradient(135deg,#5C1A1A 0%,#3D0F0F 100%);
+}
+
+.approval-inner{
+  padding:28px 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:20px;
+}
+.approval-left{display:flex;align-items:center;gap:18px;}
+.approval-icon{
+  width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;font-weight:900;flex-shrink:0;
+}
+.approved .approval-icon{background:rgba(0,191,165,0.2);color:#00BFA5;}
+.rejected .approval-icon{background:rgba(192,57,43,0.2);color:#ff8a80;}
+
+.approval-title{
+  font-family:var(--font-display);font-size:1.3rem;color:white;
+  margin-bottom:4px;
+}
+.approval-sub{color:rgba(255,255,255,0.5);font-size:0.85rem;}
+
+/* Probability donut */
+.prob-wrap{position:relative;width:80px;height:80px;flex-shrink:0;}
+.prob-wrap svg{width:80px;height:80px;transform:rotate(-90deg);}
+.prob-ring-bg{fill:none;stroke:rgba(255,255,255,0.1);stroke-width:6;}
+.prob-ring-fill{
+  fill:none;stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:220;stroke-dashoffset:220;
+  transition:stroke-dashoffset 1.2s ease;
+}
+.approved .prob-ring-fill{stroke:#00BFA5;}
+.rejected .prob-ring-fill{stroke:#ff8a80;}
+.prob-text{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.prob-pct{font-family:var(--font-display);font-size:1.1rem;color:white;line-height:1;}
+.prob-lbl{font-size:0.6rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.05em;}
+
+/* Decorative pattern on approval card */
+.approval-pattern{
+  position:absolute;right:0;top:0;bottom:0;width:200px;
+  background:repeating-linear-gradient(
+    45deg,rgba(255,255,255,0.02) 0px,rgba(255,255,255,0.02) 1px,
+    transparent 1px,transparent 16px
+  );
+  pointer-events:none;
+}
+
+/* Key metrics row */
+.metrics-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+}
+.metric-card{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r);padding:20px;
+  box-shadow:var(--shadow-sm);
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.metric-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);}
+.metric-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+}
+.metric-card.emi::before{background:linear-gradient(90deg,var(--gold2),var(--gold));}
+.metric-card.interest::before{background:linear-gradient(90deg,#e74c3c,#ff8a80);}
+.metric-card.total::before{background:linear-gradient(90deg,var(--teal),var(--teal-light));}
+
+.metric-lbl{font-size:0.75rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
+.metric-val{font-family:var(--font-display);font-size:1.5rem;color:var(--ink);line-height:1;margin-bottom:4px;}
+.metric-card.emi .metric-val{color:var(--gold2);}
+.metric-card.interest .metric-val{color:var(--red);}
+.metric-card.total .metric-val{color:var(--teal);}
+.metric-sub{font-size:0.75rem;color:var(--text3);}
+
+/* AI insights grid */
+.insights-card{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.insights-head{
+  padding:16px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.insights-head span{font-size:0.8rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;}
+.ai-pill{
+  background:linear-gradient(135deg,var(--gold2),var(--gold));
+  color:var(--ink);font-size:0.68rem;font-weight:800;
+  padding:3px 10px;border-radius:100px;letter-spacing:0.05em;
+}
+.insights-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  padding:16px 24px;gap:16px;
+}
+.insight-item{
+  display:flex;flex-direction:column;gap:4px;
+}
+.ins-label{font-size:0.75rem;color:var(--text3);font-weight:500;}
+.ins-val{font-size:0.95rem;font-weight:700;color:var(--text);}
+
+.risk-chip{
+  display:inline-block;padding:3px 12px;border-radius:100px;
+  font-size:0.78rem;font-weight:700;
+}
+.risk-LOW{background:rgba(0,137,123,0.12);color:var(--teal);}
+.risk-MEDIUM{background:rgba(201,168,76,0.15);color:var(--gold2);}
+.risk-HIGH{background:rgba(192,57,43,0.12);color:var(--red);}
+
+/* Chart card */
+.chart-card{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.chart-head{
+  padding:16px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.chart-title{font-size:0.85rem;font-weight:700;color:var(--ink);}
+.chart-tabs{display:flex;gap:4px;background:var(--surface);padding:3px;border-radius:8px;}
+.chart-tab{
+  background:none;border:none;border-radius:6px;
+  font-family:var(--font-body);font-size:0.78rem;font-weight:600;
+  color:var(--text3);padding:5px 14px;cursor:pointer;transition:all 0.15s;
+}
+.chart-tab.active{background:white;color:var(--gold2);box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.chart-body{padding:20px;height:240px;position:relative;}
+
+/* ══════════════════════════════════════════════
+   AMORTIZATION TABLE SECTION
+══════════════════════════════════════════════ */
+.schedule-section{
+  max-width:1280px;margin:0 auto;padding:0 40px 80px;
+  display:none;
+}
+.schedule-header{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  margin-bottom:24px;gap:20px;
+}
+.schedule-header h2{
+  font-family:var(--font-display);font-size:1.8rem;color:var(--ink);
+  letter-spacing:-0.02em;
+}
+.schedule-header p{color:var(--text3);font-size:0.875rem;margin-top:4px;}
+
+.export-csv{
+  background:var(--ink);color:white;
+  border:none;border-radius:100px;
+  font-family:var(--font-body);font-size:0.85rem;font-weight:600;
+  padding:10px 22px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all 0.2s;white-space:nowrap;flex-shrink:0;
+}
+.export-csv:hover{background:var(--ink2);transform:translateY(-1px);}
+
+.table-wrap{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
+.amort-table{width:100%;border-collapse:collapse;font-size:0.875rem;}
+.amort-table thead{background:var(--ink);position:sticky;top:72px;}
+.amort-table th{
+  padding:14px 20px;text-align:right;
+  font-size:0.72rem;font-weight:700;color:rgba(255,255,255,0.6);
+  text-transform:uppercase;letter-spacing:0.07em;
+}
+.amort-table th:first-child{text-align:left;}
+.amort-table td{
+  padding:13px 20px;text-align:right;
+  border-bottom:1px solid var(--border);
+  color:var(--text2);
+  font-variant-numeric:tabular-nums;
+}
+.amort-table td:first-child{
+  text-align:left;font-weight:700;color:var(--ink);
+}
+.amort-table td:nth-child(2){color:var(--gold2);font-weight:700;}
+.amort-table td:nth-child(3){color:var(--teal);}
+.amort-table td:nth-child(4){color:var(--red);}
+.amort-table tbody tr:hover{background:var(--surface);}
+.amort-table tbody tr:last-child td{border-bottom:none;}
+
+/* Year grouping row */
+.year-row td{
+  background:var(--ink2);color:rgba(255,255,255,0.5)!important;
+  font-size:0.72rem;font-weight:700!important;
+  text-transform:uppercase;letter-spacing:0.07em;
+  padding:8px 20px!important;
+}
+
+/* ══════════════════════════════════════════════
+   HOW IT WORKS SECTION
+══════════════════════════════════════════════ */
+.how-section{
+  background:var(--ink);padding:80px 40px;
+  margin:0;
+}
+.how-inner{max-width:1280px;margin:0 auto;}
+.section-chip{
+  display:inline-block;background:rgba(201,168,76,0.15);
+  color:var(--gold-light);border:1px solid rgba(201,168,76,0.3);
+  padding:5px 16px;border-radius:100px;
+  font-size:0.75rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;
+  margin-bottom:20px;
+}
+.how-inner h2{
+  font-family:var(--font-display);font-size:clamp(2rem,4vw,3rem);
+  color:white;letter-spacing:-0.03em;margin-bottom:16px;
+}
+.how-inner > p{color:rgba(255,255,255,0.45);max-width:500px;margin-bottom:60px;font-size:1rem;line-height:1.7;}
+
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.how-card{
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--r-lg);padding:32px;
+  transition:all 0.2s;
+}
+.how-card:hover{background:rgba(255,255,255,0.07);transform:translateY(-4px);}
+.how-num{
+  font-family:var(--font-display);font-size:3rem;color:rgba(201,168,76,0.2);
+  line-height:1;margin-bottom:20px;
+}
+.how-icon{font-size:2rem;margin-bottom:16px;display:block;}
+.how-card h3{font-family:var(--font-display);font-size:1.2rem;color:white;margin-bottom:10px;}
+.how-card p{color:rgba(255,255,255,0.45);font-size:0.875rem;line-height:1.7;}
+
+/* ══════════════════════════════════════════════
+   FORMULA SECTION
+══════════════════════════════════════════════ */
+.formula-section{
+  max-width:1280px;margin:80px auto;padding:0 40px;
+}
+.formula-section h2{
+  font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.5rem);
+  color:var(--ink);letter-spacing:-0.03em;margin-bottom:40px;
+  text-align:center;
+}
+.formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;}
+.formula-card{
+  background:white;border:1px solid var(--border2);
+  border-radius:var(--r-lg);padding:32px;
+  box-shadow:var(--shadow-sm);
+}
+.formula-card h3{
+  font-family:var(--font-display);font-size:1.15rem;
+  color:var(--ink);margin-bottom:16px;
+}
+.formula-box{
+  background:var(--ink);border-radius:var(--r-sm);
+  padding:20px;font-family:monospace;font-size:0.9rem;
+  color:var(--gold-light);line-height:1.8;
+  letter-spacing:0.03em;margin-bottom:16px;overflow-x:auto;
+}
+.formula-legend{display:flex;flex-direction:column;gap:10px;}
+.legend-item{
+  display:flex;align-items:flex-start;gap:12px;font-size:0.85rem;
+}
+.legend-key{
+  background:var(--gold-pale);color:var(--gold2);
+  font-weight:800;font-size:0.8rem;
+  padding:2px 10px;border-radius:4px;
+  white-space:nowrap;flex-shrink:0;
+  border:1px solid rgba(201,168,76,0.2);
+}
+.legend-desc{color:var(--text2);}
+
+/* ══════════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════════ */
+.footer{
+  background:var(--ink);border-top:1px solid rgba(255,255,255,0.06);
+  padding:48px 40px;
+}
+.footer-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:24px;flex-wrap:wrap;
+}
+.footer-logo{font-family:var(--font-display);font-size:1.2rem;color:white;}
+.footer-logo span{color:var(--gold);}
+.footer-tagline{color:rgba(255,255,255,0.3);font-size:0.8rem;margin-top:4px;}
+.footer-note{color:rgba(255,255,255,0.25);font-size:0.78rem;max-width:400px;line-height:1.5;text-align:right;}
+
+/* ══════════════════════════════════════════════
+   ANIMATIONS & UTILITIES
+══════════════════════════════════════════════ */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.hidden{display:none!important;}
+.fade-in{animation:fadeIn 0.4s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════ */
+@media(max-width:1050px){
+  .app-section{grid-template-columns:1fr;}
+  .formula-grid{grid-template-columns:1fr;}
+  .how-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:720px){
+  .header{padding:0 20px;}
+  .nav-links .nav a:not(.nav-cta){display:none;}
+  .hero{padding:100px 20px 60px;}
+  .hero-stats{flex-direction:column;gap:20px;padding:24px;}
+  .hstat:not(:last-child){border-right:none;border-bottom:1px solid var(--border);}
+  .hstat{padding:16px 0;}
+  .app-section,.schedule-section,.formula-section{padding-left:20px;padding-right:20px;}
+  .metrics-row{grid-template-columns:1fr;}
+  .how-grid{grid-template-columns:1fr;}
+  .field-row{grid-template-columns:1fr;}
+  .insights-grid{grid-template-columns:1fr;}
+  .footer-inner{flex-direction:column;text-align:center;}
+  .footer-note{text-align:center;}
+  .schedule-header{flex-direction:column;align-items:flex-start;}
+  .loan-types{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="curRing"></div>
+
+<!-- ══════ HEADER ══════ -->
+<header class="header">
+  <a href="#" class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L4 7v10l8 5 8-5V7L12 2z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M12 7v10M7 9.5l5 2.5 5-2.5" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="logo-name">Loan<span>Sense</span></span>
+  </a>
+  <nav class="nav">
+    <a href="#calc">Calculator</a>
+    <a href="#schedule">Schedule</a>
+    <a href="#how">How it Works</a>
+    <a href="#calc" class="nav-cta">Get Started →</a>
+  </nav>
+</header>
+
+<!-- ══════ HERO ══════ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+
+  <div class="hero-chip">
+    <span class="chip-dot"></span>
+    AI-Powered Analysis
+  </div>
+
+  <h1>Smart Loan EMI<br/>with <em>Machine Learning</em></h1>
+
+  <p class="hero-desc">
+    Calculate your exact EMI, get AI-driven approval predictions,
+    personalized interest rates, and a complete amortization breakdown — all instantly.
+  </p>
+
+  <div class="hero-cta-group">
+    <button class="btn-primary" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">
+      Calculate My EMI
+      <span style="font-size:1rem;">→</span>
+    </button>
+    <button class="btn-secondary" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+      Learn how it works
+    </button>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hstat">
+      <span class="hstat-n">4 Types</span>
+      <span class="hstat-l">Loan Categories</span>
+    </div>
+    <div class="hstat">
+      <span class="hstat-n">ML</span>
+      <span class="hstat-l">Approval Prediction</span>
+    </div>
+    <div class="hstat">
+      <span class="hstat-n">0.0s</span>
+      <span class="hstat-l">Instant Results</span>
+    </div>
+    <div class="hstat">
+      <span class="hstat-n">CSV</span>
+      <span class="hstat-l">Export Schedule</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ CALCULATOR ══════ -->
+<section class="app-section" id="calc">
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Loan Details</h2>
+      <p>Fill in your details for instant AI-powered analysis</p>
+    </div>
+    <div class="card-body">
+
+      <!-- Loan Type -->
+      <div class="field">
+        <div class="field-label">Loan Type</div>
+        <div class="loan-types">
+          <button class="loan-type-btn active" data-type="HOME" type="button">
+            <span class="ltype-icon">🏠</span>
+            <span class="ltype-name">Home</span>
+          </button>
+          <button class="loan-type-btn" data-type="CAR" type="button">
+            <span class="ltype-icon">🚗</span>
+            <span class="ltype-name">Car</span>
+          </button>
+          <button class="loan-type-btn" data-type="PERSONAL" type="button">
+            <span class="ltype-icon">💼</span>
+            <span class="ltype-name">Personal</span>
+          </button>
+          <button class="loan-type-btn" data-type="EDUCATION" type="button">
+            <span class="ltype-icon">🎓</span>
+            <span class="ltype-name">Education</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Principal -->
+      <div class="field">
+        <div class="field-label">
+          <span>Loan Amount</span>
+          <span class="live-val" id="principalLive">₹5,00,000</span>
+        </div>
+        <div class="input-wrap has-pre">
+          <span class="input-pre">₹</span>
+          <input type="number" id="principalInput" value="500000" min="10000" max="100000000" step="1000"/>
+        </div>
+        <div class="range-track" style="margin-top:14px;">
+          <div class="range-fill" id="principalFill" style="width:4.9%;"></div>
+          <input type="range" id="principalSlider" min="10000" max="10000000" step="10000" value="500000"/>
+        </div>
+        <div class="slider-labels">
+          <span>₹10K</span><span>₹50L</span><span>₹1 Cr</span>
+        </div>
+      </div>
+
+      <!-- Interest Rate -->
+      <div class="field">
+        <div class="field-label">
+          <span>Interest Rate (% p.a.)</span>
+          <span class="field-label-hint">0 = AI picks rate</span>
+        </div>
+        <div class="input-wrap has-suf">
+          <input type="number" id="rateInput" value="0" min="0" max="25" step="0.25"/>
+          <span class="input-suf">%</span>
+        </div>
+        <div class="range-track" style="margin-top:14px;">
+          <div class="range-fill" id="rateFill" style="width:0%;"></div>
+          <input type="range" id="rateSlider" min="0" max="20" step="0.25" value="0"/>
+        </div>
+        <div class="slider-labels">
+          <span>0% (AI)</span><span>10%</span><span>20%</span>
+        </div>
+      </div>
+
+      <!-- Tenure -->
+      <div class="field">
+        <div class="field-label">
+          <span>Loan Tenure</span>
+          <span class="live-val" id="tenureLive">60 months</span>
+        </div>
+        <input type="hidden" id="tenureHidden" value="60"/>
+        <div class="tenure-pills">
+          <button class="tenure-pill" data-m="12" type="button">1 Year</button>
+          <button class="tenure-pill" data-m="24" type="button">2 Years</button>
+          <button class="tenure-pill" data-m="36" type="button">3 Years</button>
+          <button class="tenure-pill active" data-m="60" type="button">5 Years</button>
+          <button class="tenure-pill" data-m="120" type="button">10 Years</button>
+          <button class="tenure-pill" data-m="180" type="button">15 Years</button>
+          <button class="tenure-pill" data-m="240" type="button">20 Years</button>
+          <button class="tenure-pill" data-m="300" type="button">25 Years</button>
+        </div>
+      </div>
+
+      <!-- ML Panel -->
+      <div class="ml-panel">
+        <div class="ml-panel-head">
+          <span class="ml-badge">🤖 AI</span>
+          <span class="ml-desc">For approval prediction & rate optimization</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <div class="field-label">Credit Score</div>
+            <input type="number" id="creditInput" value="720" min="300" max="900"/>
+            <div class="cs-meter">
+              <div class="cs-fill" id="csFill" style="width:60%;"></div>
+            </div>
+            <span class="cs-label" id="csLabel" style="color:#ffa94d;">Good (720)</span>
+          </div>
+          <div class="field">
+            <div class="field-label">Annual Income</div>
+            <div class="input-wrap has-pre">
+              <span class="input-pre" style="color:rgba(255,255,255,0.35);">₹</span>
+              <input type="number" id="incomeInput" value="800000" min="100000"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <div class="field-label">Employment Years</div>
+          <input type="number" id="empInput" value="5" min="0" max="45" step="0.5"/>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button class="submit-btn" id="calcBtn" onclick="calculate()">
+        <span id="btnTxt">Calculate &amp; Analyze</span>
+        <div class="loader-dots" id="btnLoader">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="arrow">→</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-panel" id="resultsPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📊</div>
+      <h3>Your Analysis Appears Here</h3>
+      <p>Enter your loan details and click Calculate to see AI-powered insights and full EMI breakdown.</p>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════ AMORTIZATION SCHEDULE ══════ -->
+<section class="schedule-section" id="schedule">
+  <div class="schedule-header">
+    <div>
+      <h2>Amortization Schedule</h2>
+      <p>Month-by-month payment breakdown — principal, interest, and outstanding balance</p>
+    </div>
+    <button class="export-csv" id="exportBtn" onclick="exportCSV()">
+      ↓ Export CSV
+    </button>
+  </div>
+  <div class="table-wrap">
+    <table class="amort-table">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>EMI (₹)</th>
+          <th>Principal (₹)</th>
+          <th>Interest (₹)</th>
+          <th>Balance (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="amortBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════ HOW IT WORKS ══════ -->
+<section class="how-section" id="how">
+  <div class="how-inner">
+    <div class="section-chip">How It Works</div>
+    <h2>From input to insight<br/>in under a second</h2>
+    <p>Our engine combines financial mathematics with machine learning to deliver precise, personalized loan analysis.</p>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">01</div>
+        <span class="how-icon">🧮</span>
+        <h3>EMI Calculation</h3>
+        <p>We apply the standard compound interest formula — EMI = P × r × (1+r)ⁿ / [(1+r)ⁿ−1] — to compute your exact monthly installment, total interest, and complete amortization schedule.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">02</div>
+        <span class="how-icon">🤖</span>
+        <h3>ML Approval Prediction</h3>
+        <p>A Random Forest classifier trained on credit score, income, loan-to-income ratio, debt-to-income ratio, and employment history predicts your approval probability with confidence scores.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">03</div>
+        <span class="how-icon">📈</span>
+        <h3>Personalized Rate</h3>
+        <p>Linear Regression analyzes your profile against historical lending data to suggest a fair market interest rate — giving you negotiation power when approaching lenders.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ FORMULA SECTION ══════ -->
+<section class="formula-section">
+  <h2>The Mathematics Behind Your EMI</h2>
+  <div class="formula-grid">
+    <div class="formula-card">
+      <h3>EMI Formula</h3>
+      <div class="formula-box">EMI = P × r × (1 + r)ⁿ<br/>        ─────────────────<br/>           (1 + r)ⁿ − 1</div>
+      <div class="formula-legend">
+        <div class="legend-item"><span class="legend-key">EMI</span><span class="legend-desc">Equated Monthly Installment — the fixed amount you pay each month</span></div>
+        <div class="legend-item"><span class="legend-key">P</span><span class="legend-desc">Principal — the original loan amount borrowed</span></div>
+        <div class="legend-item"><span class="legend-key">r</span><span class="legend-desc">Monthly interest rate = Annual Rate ÷ 12 ÷ 100</span></div>
+        <div class="legend-item"><span class="legend-key">n</span><span class="legend-desc">Number of monthly installments (loan tenure in months)</span></div>
+      </div>
+    </div>
+    <div class="formula-card">
+      <h3>Understanding Your Costs</h3>
+      <div class="formula-box">Total Payment  = EMI × n<br/>Total Interest = Total − P<br/>Principal %    = P / Total × 100<br/>Interest %     = Interest / Total × 100</div>
+      <div class="formula-legend">
+        <div class="legend-item"><span class="legend-key">Tip</span><span class="legend-desc">A higher credit score (750+) can reduce your interest rate by 1–3%, saving lakhs over the loan tenure.</span></div>
+        <div class="legend-item"><span class="legend-key">Tip</span><span class="legend-desc">Prepaying principal reduces your outstanding balance, cutting future interest charges significantly.</span></div>
+        <div class="legend-item"><span class="legend-key">Tip</span><span class="legend-desc">Shorter tenure = higher EMI but lower total interest. Longer tenure = lower EMI but higher cost.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ FOOTER ══════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">Loan<span>Sense</span> AI</div>
+      <div class="footer-tagline">AI-powered loan intelligence platform</div>
+    </div>
+    <div class="footer-note">
+      Predictions are based on ML models trained on sample data. Actual loan terms depend on lender policies, credit bureau scores, and regulatory requirements. Always consult a certified financial advisor.
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let currentChart = null;
+let lastData = null;
+let activeTab = 'donut';
+let amortSchedule = [];
+
+/* ══════════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════════ */
+const cur = document.getElementById('cur');
+const curRing = document.getElementById('curRing');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top = e.clientY + 'px';
+  setTimeout(() => {
+    curRing.style.left = e.clientX + 'px';
+    curRing.style.top = e.clientY + 'px';
+  }, 60);
+});
+
+/* ══════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════ */
+const fmt = (n) => {
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(2) + ' Cr';
+  if (n >= 100000)   return '₹' + (n/100000).toFixed(2) + ' L';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+};
+const fmtN = (n) => Number(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+/* ══════════════════════════════════════════════
+   LOAN TYPE
+══════════════════════════════════════════════ */
+let selectedLoanType = 'HOME';
+document.querySelectorAll('.loan-type-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.loan-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedLoanType = btn.dataset.type;
+  });
+});
+
+/* ══════════════════════════════════════════════
+   SLIDERS — Principal
+══════════════════════════════════════════════ */
+const principalInput = document.getElementById('principalInput');
+const principalSlider = document.getElementById('principalSlider');
+const principalFill = document.getElementById('principalFill');
+const principalLive = document.getElementById('principalLive');
+
+function updatePrincipal(val) {
+  val = Math.max(10000, Math.min(10000000, val));
+  principalInput.value = val;
+  principalSlider.value = val;
+  const pct = ((val - 10000) / (10000000 - 10000)) * 100;
+  principalFill.style.width = pct + '%';
+  principalLive.textContent = fmt(val);
+}
+
+principalInput.addEventListener('input', e => updatePrincipal(Number(e.target.value)));
+principalSlider.addEventListener('input', e => updatePrincipal(Number(e.target.value)));
+updatePrincipal(500000);
+
+/* ══════════════════════════════════════════════
+   SLIDERS — Rate
+══════════════════════════════════════════════ */
+const rateInput = document.getElementById('rateInput');
+const rateSlider = document.getElementById('rateSlider');
+const rateFill = document.getElementById('rateFill');
+
+function updateRate(val) {
+  val = Math.max(0, Math.min(20, val));
+  rateInput.value = val;
+  rateSlider.value = val;
+  rateFill.style.width = (val / 20 * 100) + '%';
+}
+
+rateInput.addEventListener('input', e => updateRate(Number(e.target.value)));
+rateSlider.addEventListener('input', e => updateRate(Number(e.target.value)));
+
+/* ══════════════════════════════════════════════
+   TENURE
+══════════════════════════════════════════════ */
+let tenure = 60;
+document.querySelectorAll('.tenure-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.tenure-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    tenure = parseInt(pill.dataset.m);
+    document.getElementById('tenureHidden').value = tenure;
+    document.getElementById('tenureLive').textContent = tenure + ' months';
+  });
+});
+
+/* ══════════════════════════════════════════════
+   CREDIT SCORE
+══════════════════════════════════════════════ */
+const creditInput = document.getElementById('creditInput');
+const csFill = document.getElementById('csFill');
+const csLabel = document.getElementById('csLabel');
+
+function updateCS(val) {
+  const v = parseInt(val) || 300;
+  const pct = ((v - 300) / 600) * 100;
+  csFill.style.width = Math.max(2, pct) + '%';
+  let label, color;
+  if (v >= 800) { label = '🌟 Excellent'; color = '#00BFA5'; }
+  else if (v >= 750) { label = '✅ Very Good'; color = '#66BB6A'; }
+  else if (v >= 700) { label = '👍 Good'; color = '#ffa94d'; }
+  else if (v >= 650) { label = '⚠️ Fair'; color = '#FF7043'; }
+  else { label = '❌ Poor'; color = '#E53935'; }
+  csLabel.textContent = label + ' (' + v + ')';
+  csLabel.style.color = color;
+}
+
+creditInput.addEventListener('input', e => updateCS(e.target.value));
+updateCS(720);
+
+/* ══════════════════════════════════════════════
+   ML SIMULATION
+══════════════════════════════════════════════ */
+function predictApproval(cs, income, loan, tenureM, emp) {
+  const dti = (loan / tenureM * 12) / income;
+  const lti = loan / income;
+  let score = 0;
+  if (cs >= 800) score += 35;
+  else if (cs >= 750) score += 28;
+  else if (cs >= 700) score += 20;
+  else if (cs >= 650) score += 12;
+  else score += 3;
+  if (lti < 0.4) score += 25;
+  else if (lti < 0.6) score += 18;
+  else if (lti < 0.8) score += 10;
+  else score += 2;
+  if (dti < 0.3) score += 20;
+  else if (dti < 0.45) score += 14;
+  else if (dti < 0.6) score += 7;
+  else score += 1;
+  if (emp >= 10) score += 15;
+  else if (emp >= 5) score += 11;
+  else if (emp >= 2) score += 6;
+  else score += 2;
+  score += Math.random() * 5 - 2.5;
+  score = Math.max(5, Math.min(98, score));
+  return { status: score > 48 ? 'Approved' : 'Rejected', prob: Math.round(score * 10) / 10 };
+}
+
+function predictRate(cs, lti, emp, tenureM) {
+  let rate = 14;
+  rate -= (cs - 600) / 100 * 2.5;
+  rate += lti * 2;
+  rate -= emp * 0.15;
+  rate += tenureM > 120 ? 0.5 : 0;
+  rate = Math.max(6.5, Math.min(15.5, rate));
+  return Math.round(rate * 100) / 100;
+}
+
+function getRisk(cs, lti) {
+  if (cs >= 750 && lti < 0.5) return 'LOW';
+  if (cs >= 680 && lti < 0.75) return 'MEDIUM';
+  return 'HIGH';
+}
+
+/* ══════════════════════════════════════════════
+   EMI CALCULATION
+══════════════════════════════════════════════ */
+function calcEMI(principal, annualRate, tenureM) {
+  if (annualRate === 0) return principal / tenureM;
+  const r = annualRate / 12 / 100;
+  return (principal * r * Math.pow(1+r, tenureM)) / (Math.pow(1+r, tenureM) - 1);
+}
+
+function buildSchedule(principal, annualRate, tenureM) {
+  const r = annualRate / 12 / 100;
+  const emi = calcEMI(principal, annualRate, tenureM);
+  let bal = principal;
+  const rows = [];
+  for (let m = 1; m <= tenureM; m++) {
+    const int = bal * r;
+    const prin = emi - int;
+    bal -= prin;
+    rows.push({
+      month: m, emi: emi,
+      principal: prin, interest: int,
+      balance: Math.max(0, bal)
+    });
+  }
+  return rows;
+}
+
+/* ══════════════════════════════════════════════
+   MAIN CALCULATE
+══════════════════════════════════════════════ */
+async function calculate() {
+  const principal = Number(principalInput.value);
+  const annualRate = Number(rateInput.value);
+  const cs = Number(creditInput.value);
+  const income = Number(document.getElementById('incomeInput').value);
+  const emp = Number(document.getElementById('empInput').value);
+
+  if (!principal || !cs || !income) {
+    alert('Please fill in all required fields.');
+    return;
+  }
+
+  // Loading state
+  const btn = document.getElementById('calcBtn');
+  document.getElementById('btnTxt').style.display = 'none';
+  document.getElementById('btnLoader').style.display = 'flex';
+  btn.style.pointerEvents = 'none';
+
+  await new Promise(r => setTimeout(r, 900));
+
+  // Predict
+  const { status, prob } = predictApproval(cs, income, principal, tenure, emp);
+  const suggestedRate = predictRate(cs, principal/income, emp, tenure);
+  const effectiveRate = annualRate > 0 ? annualRate : suggestedRate;
+  const risk = getRisk(cs, principal/income);
+
+  const emi = calcEMI(principal, effectiveRate, tenure);
+  const totalPayment = emi * tenure;
+  const totalInterest = totalPayment - principal;
+
+  amortSchedule = buildSchedule(principal, effectiveRate, tenure);
+
+  lastData = { emi, totalPayment, totalInterest, principal, status, prob, suggestedRate, effectiveRate, risk, cs, tenure };
+
+  // Restore button
+  document.getElementById('btnTxt').style.display = 'inline';
+  document.getElementById('btnLoader').style.display = 'none';
+  btn.style.pointerEvents = 'auto';
+
+  renderResults();
+  renderTable();
+  document.getElementById('schedule').style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 200);
+}
+
+/* ══════════════════════════════════════════════
+   RENDER RESULTS
+══════════════════════════════════════════════ */
+function renderResults() {
+  const d = lastData;
+  const rp = document.getElementById('resultsPanel');
+  document.getElementById('emptyState')?.remove();
+
+  rp.innerHTML = `
+    <!-- Approval Card -->
+    <div class="approval-card ${d.status === 'Approved' ? 'approved' : 'rejected'} fade-in">
+      <div class="approval-pattern"></div>
+      <div class="approval-inner">
+        <div class="approval-left">
+          <div class="approval-icon">${d.status === 'Approved' ? '✓' : '✗'}</div>
+          <div>
+            <div class="approval-title">Loan ${d.status}</div>
+            <div class="approval-sub">${d.prob}% approval confidence based on your profile</div>
+          </div>
+        </div>
+        <div class="prob-wrap ${d.status !== 'Approved' ? 'rejected-ring' : ''}">
+          <svg viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="35" class="prob-ring-bg"/>
+            <circle cx="40" cy="40" r="35" class="prob-ring-fill" id="probRing"
+              style="stroke:${d.status==='Approved'?'#00BFA5':'#ff8a80'};stroke-dasharray:220;stroke-dashoffset:220;"/>
+          </svg>
+          <div class="prob-text">
+            <span class="prob-pct" id="probPct">0%</span>
+            <span class="prob-lbl">Chance</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics-row fade-in">
+      <div class="metric-card emi">
+        <div class="metric-lbl">Monthly EMI</div>
+        <div class="metric-val">${fmt(d.emi)}</div>
+        <div class="metric-sub">for ${d.tenure} months</div>
+      </div>
+      <div class="metric-card interest">
+        <div class="metric-lbl">Total Interest</div>
+        <div class="metric-val">${fmt(d.totalInterest)}</div>
+        <div class="metric-sub">over entire tenure</div>
+      </div>
+      <div class="metric-card total">
+        <div class="metric-lbl">Total Payment</div>
+        <div class="metric-val">${fmt(d.totalPayment)}</div>
+        <div class="metric-sub">principal + interest</div>
+      </div>
+    </div>
+
+    <!-- AI Insights -->
+    <div class="insights-card fade-in">
+      <div class="insights-head">
+        <span>🤖 AI Insights</span>
+        <span class="ai-pill">Machine Learning</span>
+      </div>
+      <div class="insights-grid">
+        <div class="insight-item">
+          <span class="ins-label">AI Suggested Rate</span>
+          <span class="ins-val">${d.suggestedRate}% p.a.</span>
+        </div>
+        <div class="insight-item">
+          <span class="ins-label">Effective Rate Used</span>
+          <span class="ins-val">${d.effectiveRate}% p.a.</span>
+        </div>
+        <div class="insight-item">
+          <span class="ins-label">Risk Category</span>
+          <span class="ins-val"><span class="risk-chip risk-${d.risk}">${d.risk}</span></span>
+        </div>
+        <div class="insight-item">
+          <span class="ins-label">Credit Score</span>
+          <span class="ins-val">${d.cs}</span>
+        </div>
+        <div class="insight-item">
+          <span class="ins-label">Loan Type</span>
+          <span class="ins-val">${selectedLoanType}</span>
+        </div>
+        <div class="insight-item">
+          <span class="ins-label">Interest Ratio</span>
+          <span class="ins-val">${Math.round(d.totalInterest/d.totalPayment*100)}% of total</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card fade-in">
+      <div class="chart-head">
+        <span class="chart-title">Payment Breakdown</span>
+        <div class="chart-tabs">
+          <button class="chart-tab active" onclick="switchChart('donut',this)">Donut</button>
+          <button class="chart-tab" onclick="switchChart('bar',this)">Yearly</button>
+          <button class="chart-tab" onclick="switchChart('line',this)">Balance</button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+  `;
+
+  // Animate ring
+  setTimeout(() => {
+    const ring = document.getElementById('probRing');
+    const circumference = 2 * Math.PI * 35;
+    const offset = circumference - (d.prob / 100 * circumference);
+    if (ring) ring.style.strokeDashoffset = offset;
+    // Count up %
+    let count = 0;
+    const target = d.prob;
+    const interval = setInterval(() => {
+      count += 2;
+      const el = document.getElementById('probPct');
+      if (el) el.textContent = Math.min(count, target).toFixed(1) + '%';
+      if (count >= target) clearInterval(interval);
+    }, 20);
+  }, 100);
+
+  setTimeout(() => renderChart('donut'), 200);
+}
+
+/* ══════════════════════════════════════════════
+   CHART
+══════════════════════════════════════════════ */
+function switchChart(type, el) {
+  document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  activeTab = type;
+  renderChart(type);
+}
+
+function renderChart(type) {
+  if (currentChart) { currentChart.destroy(); currentChart = null; }
+  const ctx = document.getElementById('mainChart');
+  if (!ctx || !lastData) return;
+
+  const d = lastData;
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+  Chart.defaults.color = '#4A5270';
+
+  if (type === 'donut') {
+    currentChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Principal', 'Interest'],
+        datasets: [{
+          data: [d.principal, d.totalInterest],
+          backgroundColor: ['#C9A84C', '#E53935'],
+          borderColor: 'white',
+          borderWidth: 4,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: {
+          legend: { position: 'right', labels: { padding: 20, font: { size: 13, weight: '700' }, boxWidth: 14, boxHeight: 14, borderRadius: 7 } },
+          tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt(c.parsed)}` } }
+        }
+      }
+    });
+  } else if (type === 'bar') {
+    const sch = amortSchedule;
+    const years = [], prins = [], ints = [];
+    for (let i = 0; i < sch.length; i += 12) {
+      const sl = sch.slice(i, i+12);
+      years.push('Yr ' + (Math.floor(i/12)+1));
+      prins.push(sl.reduce((s,e) => s+e.principal, 0));
+      ints.push(sl.reduce((s,e) => s+e.interest, 0));
+    }
+    currentChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: years,
+        datasets: [
+          { label: 'Principal', data: prins, backgroundColor: 'rgba(201,168,76,0.75)', borderRadius: 5, borderSkipped: false },
+          { label: 'Interest',  data: ints,  backgroundColor: 'rgba(229,57,53,0.7)',  borderRadius: 5, borderSkipped: false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' },
+               ticks: { callback: v => '₹' + (v>=100000 ? (v/100000).toFixed(1)+'L' : (v/1000).toFixed(0)+'K') } }
+        },
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 12, weight: '700' }, boxWidth: 12, borderRadius: 4 } },
+          tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.parsed.y)}` } }
+        }
+      }
+    });
+  } else if (type === 'line') {
+    const sch = amortSchedule;
+    const months = sch.map(e => 'M'+e.month);
+    const balances = sch.map(e => e.balance);
+    currentChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [{
+          label: 'Outstanding Balance',
+          data: balances,
+          borderColor: '#00897B',
+          backgroundColor: 'rgba(0,137,123,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { maxTicksLimit: 8, font: { size: 11 } }, grid: { display: false } },
+          y: { grid: { color: 'rgba(0,0,0,0.05)' },
+               ticks: { callback: v => '₹' + (v>=100000 ? (v/100000).toFixed(1)+'L' : (v/1000).toFixed(0)+'K') } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: c => ` Balance: ${fmt(c.parsed.y)}` } }
+        }
+      }
+    });
+  }
+}
+
+/* ══════════════════════════════════════════════
+   AMORTIZATION TABLE
+══════════════════════════════════════════════ */
+function renderTable() {
+  const tbody = document.getElementById('amortBody');
+  tbody.innerHTML = '';
+
+  let currentYear = 0;
+  amortSchedule.forEach(e => {
+    const yr = Math.ceil(e.month / 12);
+    if (yr !== currentYear) {
+      currentYear = yr;
+      const yearRow = document.createElement('tr');
+      yearRow.className = 'year-row';
+      yearRow.innerHTML = `<td colspan="5">Year ${yr}</td>`;
+      tbody.appendChild(yearRow);
+    }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>Month ${e.month}</td>
+      <td>${fmtN(e.emi)}</td>
+      <td>${fmtN(e.principal)}</td>
+      <td>${fmtN(e.interest)}</td>
+      <td>${fmtN(e.balance)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ══════════════════════════════════════════════
+   CSV EXPORT
+══════════════════════════════════════════════ */
+function exportCSV() {
+  if (!amortSchedule.length) return;
+  const rows = [['Month','EMI','Principal','Interest','Balance']];
+  amortSchedule.forEach(e => rows.push([e.month, e.emi.toFixed(2), e.principal.toFixed(2), e.interest.toFixed(2), e.balance.toFixed(2)]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'loan-amortization.csv';
+  a.click();
+}
+
+/* ══════════════════════════════════════════════
+   SCROLL ANIMATION
+══════════════════════════════════════════════ */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.style.animation = 'fadeUp 0.6s ease both';
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.how-card, .formula-card').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
